@@ -34,6 +34,7 @@ main{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:20px 16px
 .tog i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
 .tog[aria-pressed=true] i{background:var(--red)}
 .tog[aria-pressed=true] i::after{transform:translateX(12px)}
+.tog.plain{padding:7px 14px}
 .tog:focus-visible,a.cta:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .card{background:var(--panel);backdrop-filter:blur(6px);border:1px solid rgba(232,17,45,.55);border-radius:22px;padding:22px;box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 10px 60px rgba(232,17,45,.22)}
 .head{display:flex;gap:14px;align-items:center}
@@ -42,6 +43,7 @@ main{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:20px 16px
 .head p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .label{margin:26px 0 2px;color:var(--muted);font-size:14px}
 .views{font:800 clamp(2.2rem,10vw,4.4rem)/1.05 Unbounded,sans-serif;letter-spacing:-.02em;text-shadow:0 0 28px rgba(255,59,82,.7);font-variant-numeric:tabular-nums}
+body.goal .views{color:#ffe3a3;text-shadow:0 0 30px rgba(255,200,90,.85)}
 .delta{display:inline-block;margin-top:6px;color:var(--blush);font-size:14px;min-height:21px}
 .bar-wrap{margin:22px 0 6px;height:16px;border-radius:9px;background:#1b0a0d;border:1px solid rgba(255,59,82,.4);overflow:hidden}
 .fill{height:100%;width:0;background:linear-gradient(90deg,#8d0a1b,var(--red),var(--blush));box-shadow:0 0 16px var(--hot);transition:width 1s ease}
@@ -52,8 +54,26 @@ main{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:20px 16px
 a.cta{display:inline-block;margin-top:18px;background:var(--red);color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:12px 26px;box-shadow:0 0 24px rgba(232,17,45,.6)}
 a.cta:hover{background:var(--hot)}
 .err{color:#ffb3bb;font-size:14px;margin-top:10px;min-height:20px}
+
+/* ===== pháo hoa + sét khi đạt mục tiêu ===== */
+#fxFire,#fxBolt{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;
+ background:radial-gradient(circle at var(--fx,50%) 0,rgba(255,255,255,.95),rgba(170,200,255,.5) 38%,transparent 75%)}
+#flash.on{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:0}7%{opacity:.5}16%{opacity:.1}28%{opacity:.35}100%{opacity:0}}
+main.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}15%{transform:translate(-5px,3px)}30%{transform:translate(5px,-3px)}45%{transform:translate(-3px,-2px)}60%{transform:translate(3px,2px)}80%{transform:translate(-1px,1px)}}
+#banner{position:fixed;left:0;right:0;top:14vh;z-index:6;text-align:center;pointer-events:none;opacity:0;padding:0 12px;
+ font:800 clamp(1.5rem,7vw,3.6rem)/1.15 Unbounded,sans-serif;
+ background:linear-gradient(180deg,#fff7d6,#ffc94d 55%,#ff7a2a);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 0 18px rgba(255,170,60,.75))}
+#banner small{display:block;font-size:.38em;letter-spacing:.3em;margin-bottom:.4em;background:inherit;-webkit-background-clip:text;background-clip:text}
+#banner.on{animation:banner 7.5s ease forwards}
+@keyframes banner{0%{opacity:0;transform:scale(.6) translateY(20px)}8%{opacity:1;transform:scale(1.06)}14%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+body.no-fx #fxFire,body.no-fx #fxBolt,body.no-fx #flash,body.no-fx #banner{display:none}
+
 @media (max-width:480px){.head img{width:88px}}
-@media (prefers-reduced-motion:reduce){.bg-holo,.float svg{animation:none}.fill{transition:none}}
+@media (prefers-reduced-motion:reduce){.bg-holo,.float svg{animation:none}.fill{transition:none}#flash.on,main.shake{animation:none}}
 </style>
 </head>
 <body>
@@ -61,8 +81,15 @@ a.cta:hover{background:var(--hot)}
 <div class="layer bg-holo"></div>
 <div class="layer float" id="float" aria-hidden="true"></div>
 
-<main>
+<canvas id="fxFire" aria-hidden="true"></canvas>
+<canvas id="fxBolt" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<div id="banner" role="status"></div>
+
+<main id="mainEl">
   <div class="bar">
+    <button class="tog plain" id="demo" title="Xem thử hiệu ứng khi đạt mốc (không ảnh hưởng số view)">▶ Xem thử 100M</button>
+    <button class="tog" id="tFx" aria-pressed="true"><i></i>Pháo hoa & sét</button>
     <button class="tog" id="tBg" aria-pressed="true"><i></i>Nền nơ & hologram</button>
     <button class="tog" id="tBows" aria-pressed="true"><i></i>Nơ bay</button>
   </div>
@@ -99,7 +126,6 @@ a.cta:hover{background:var(--hot)}
 
 <script>
 /* ========== CẤU HÌNH — chỉnh ở đây ========== */
-//AIzaSyCAIhCxR5J7_B8pluyb8_rwun4i9Y0S600
 
 const CONFIG = {
   VIDEO_ID: "vDfkqjhtiCM",
@@ -107,9 +133,12 @@ const CONFIG = {
   REFRESH_SECONDS: 30,      // chu kỳ cập nhật view (giây)
   API_KEY: "AIzaSyCAIhCxR5J7_B8pluyb8_rwun4i9Y0S600",              // YouTube Data API v3 key (dùng khi KHÔNG có PROXY_URL)
   PROXY_URL: "https://toeyanl.nlc23ct.workers.dev/",            // (khuyên dùng) URL proxy trả JSON {"viewCount":123,"title":"..","channel":"..","thumb":".."}
-  FLOATING_BOWS: 14         // số nơ bay
+  FLOATING_BOWS: 14,        // số nơ bay
+  SHOW_SECONDS: 14,         // thời gian màn pháo hoa + sét dồn dập khi vừa đạt mốc (sau đó bắn thưa dần)
+  SOUND: true               // tiếng sấm + pháo nổ (trình duyệt chỉ cho phát sau khi bạn chạm/bấm vào trang 1 lần)
 };
 /* ============================================ */
+
 
 const $ = id => document.getElementById(id);
 const nf = new Intl.NumberFormat("vi-VN");
@@ -139,17 +168,212 @@ $("bgBows").style.setProperty("--bowtile", 'url("data:image/svg+xml,'+encodeURIC
   }
 })();
 
-/* bật/tắt nền & nơ (nhớ lựa chọn nếu trình duyệt cho phép) */
-function setupToggle(btn, cls){
+/* ================= PHÁO HOA + SÉT KHI ĐẠT MỤC TIÊU ================= */
+const Celebrate = (function(){
+  const cf = $("fxFire"), cb = $("fxBolt"), f = cf.getContext("2d"), b = cb.getContext("2d");
+  const flash = $("flash"), mainEl = $("mainEl"), banner = $("banner");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W, H, dpr;
+  function size(){
+    dpr = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight;
+    for(const c of [cf,cb]){ c.width = W*dpr; c.height = H*dpr; }
+    f.setTransform(dpr,0,0,dpr,0,0); b.setTransform(dpr,0,0,dpr,0,0);
+  }
+  addEventListener("resize", size); size();
+
+  const PAL = [[255,59,82],[255,154,166],[255,210,120],[255,255,255],[255,120,40],[200,160,255]];
+  const rockets = [], sparks = [], bolts = [];
+  let running = false, active = false, t0 = 0, last = 0, nextFw = 0, nextBolt = 0, raf = 0;
+
+  /* ---- âm thanh (chỉ chạy được sau 1 cú chạm/bấm của người dùng) ---- */
+  let ac = null;
+  function audio(){
+    if(!CONFIG.SOUND) return null;
+    try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==="suspended") ac.resume(); }catch(e){ ac = null; }
+    return ac;
+  }
+  addEventListener("pointerdown", audio, {once:true});
+  function noise(dur, freq, gain, type){
+    const a = ac; if(!CONFIG.SOUND || !a || a.state!=="running") return;
+    const n = Math.floor(a.sampleRate*dur), buf = a.createBuffer(1,n,a.sampleRate), d = buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/n,2);
+    const s = a.createBufferSource(); s.buffer = buf;
+    const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = freq;
+    const g = a.createGain(); g.gain.value = gain;
+    s.connect(fl); fl.connect(g); g.connect(a.destination); s.start();
+  }
+  const thunder = () => noise(2.4, 170, .9, "lowpass");
+  const pop = () => noise(.35, 1300, .22, "highpass");
+
+  /* ---- pháo hoa ---- */
+  function launch(x){
+    rockets.push({x: x ?? W*(.1+Math.random()*.8), y: H+10, vy: -(11+Math.random()*3),
+                  col: PAL[(Math.random()*PAL.length)|0], ty: H*(.1+Math.random()*.4)});
+  }
+  function burst(x, y, col){
+    const n = reduce ? 50 : 90+((Math.random()*70)|0), ring = Math.random() < .35;
+    const c2 = PAL[(Math.random()*PAL.length)|0];
+    for(let i=0;i<n;i++){
+      let a = Math.random()*6.283, sp = 1+Math.random()*5.2;
+      if(ring){ a = i/n*6.283; sp = 4.2; }
+      sparks.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:0, max:55+Math.random()*40, col:(i%3?col:c2), s:1.3+Math.random()*1.7});
+    }
+    pop();
+  }
+
+  /* ---- sét ---- */
+  function jag(x1,y1,x2,y2,off,out){
+    if(off < 3){ out.push([x2,y2]); return; }
+    const mx = (x1+x2)/2 + (Math.random()-.5)*off, my = (y1+y2)/2 + (Math.random()-.5)*off*.5;
+    jag(x1,y1,mx,my,off/2,out); jag(mx,my,x2,y2,off/2,out);
+  }
+  function makeBolt(x, yEnd){
+    const main = [[x,-10]];
+    jag(x,-10, x+(Math.random()-.5)*H*.25, yEnd, H*.22, main);
+    const branches = [];
+    for(let i=4;i<main.length-4;i+=4+((Math.random()*5)|0)){
+      if(Math.random() < .55){
+        const [bx,by] = main[i], dir = Math.random()<.5 ? -1 : 1, br = [[bx,by]];
+        jag(bx,by, bx+dir*(40+Math.random()*130), by+60+Math.random()*150, 60, br);
+        branches.push(br);
+      }
+    }
+    return {main, branches, life:0, max:36, x};
+  }
+  function strike(x){
+    const bt = makeBolt(x ?? W*(.1+Math.random()*.8), H*(.5+Math.random()*.4));
+    bolts.push(bt);
+    if(!reduce){
+      flash.style.setProperty("--fx", (bt.x/W*100)+"%");
+      flash.classList.remove("on"); void flash.offsetWidth; flash.classList.add("on");
+      mainEl.classList.remove("shake"); void mainEl.offsetWidth; mainEl.classList.add("shake");
+    }
+    const [ex,ey] = bt.main[bt.main.length-1];
+    for(let i=0;i<44;i++){
+      const a = Math.random()*6.283, sp = 1+Math.random()*4.5;
+      sparks.push({x:ex, y:ey, vx:Math.cos(a)*sp, vy:-Math.abs(Math.sin(a))*sp*1.1, life:0, max:26+Math.random()*20, col:[190,215,255], s:1.2+Math.random()*1.2});
+    }
+    setTimeout(thunder, 250);
+  }
+  function drawBolt(bt){
+    const l = bt.life;
+    // nhấp nháy như sét thật: sáng -> tối -> sáng lại -> tắt dần
+    const a = l<5 ? 1 : l<9 ? .22 : l<13 ? .9 : Math.max(0, 1-(l-13)/(bt.max-13));
+    if(a <= 0) return;
+    const passes = [[14,.14,"rgba(110,150,255,"],[6,.38,"rgba(150,185,255,"],[2.2,1,"rgba(255,255,255,"]];
+    b.lineJoin = "round"; b.lineCap = "round"; b.shadowColor = "#8ab4ff"; b.shadowBlur = 24;
+    for(const [w,al,c] of passes){
+      b.strokeStyle = c + (al*a).toFixed(3) + ")";
+      for(const [pts,k] of [[bt.main,1], ...bt.branches.map(p=>[p,.55])]){
+        b.lineWidth = w*k; b.beginPath();
+        pts.forEach(([x,y],i) => i ? b.lineTo(x,y) : b.moveTo(x,y));
+        b.stroke();
+      }
+    }
+    b.shadowBlur = 0;
+  }
+
+  /* ---- vòng lặp ---- */
+  function loop(now){
+    if(!running) return;
+    raf = requestAnimationFrame(loop);
+    const el = (now - t0)/1000, intense = el < CONFIG.SHOW_SECONDS;
+
+    if(now >= nextFw){
+      launch(); if(intense && Math.random() < .5) launch();
+      nextFw = now + (intense ? 260+Math.random()*320 : 1500+Math.random()*1900);
+    }
+    if(now >= nextBolt){
+      strike();
+      nextBolt = now + (intense ? 1500+Math.random()*1800 : 9000+Math.random()*7000);
+    }
+
+    // pháo hoa: để lại vệt mờ dần
+    f.globalCompositeOperation = "destination-out"; f.fillStyle = "rgba(0,0,0,.22)"; f.fillRect(0,0,W,H);
+    f.globalCompositeOperation = "lighter"; f.lineCap = "round";
+    for(let i=rockets.length-1;i>=0;i--){
+      const r = rockets[i]; r.y += r.vy; r.vy += .12;
+      f.strokeStyle = "rgba(255,230,190,.9)"; f.lineWidth = 2.2;
+      f.beginPath(); f.moveTo(r.x, r.y+10); f.lineTo(r.x, r.y); f.stroke();
+      if(r.vy > -1.5 || r.y <= r.ty){ burst(r.x, r.y, r.col); rockets.splice(i,1); }
+    }
+    for(let i=sparks.length-1;i>=0;i--){
+      const p = sparks[i]; p.life++;
+      if(p.life > p.max){ sparks.splice(i,1); continue; }
+      const k = p.life/p.max;
+      p.vy += .06; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy;
+      f.strokeStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${(1-k)*(.7+.3*Math.random())})`;
+      f.lineWidth = p.s*(1-k*.5);
+      f.beginPath(); f.moveTo(p.x-p.vx*1.6, p.y-p.vy*1.6); f.lineTo(p.x, p.y); f.stroke();
+    }
+
+    // sét
+    b.clearRect(0,0,W,H);
+    for(let i=bolts.length-1;i>=0;i--){
+      const bt = bolts[i]; bt.life++;
+      if(bt.life > bt.max){ bolts.splice(i,1); continue; }
+      drawBolt(bt);
+    }
+  }
+
+  function halt(){
+    running = false; cancelAnimationFrame(raf);
+    f.clearRect(0,0,W,H); b.clearRect(0,0,W,H);
+    rockets.length = sparks.length = bolts.length = 0;
+  }
+  function showBanner(){
+    banner.innerHTML = "<small>MV ĐÃ ĐẠT MỤC TIÊU</small>" + nf.format(CONFIG.GOAL) + " VIEW 🎉";
+    banner.classList.remove("on"); void banner.offsetWidth; banner.classList.add("on");
+  }
+
+  return {
+    /* chạy toàn bộ màn ăn mừng: 3 cú sét mở màn -> pháo hoa dồn dập -> bắn thưa dần */
+    start(){
+      active = true;
+      if(document.body.classList.contains("no-fx")) return;
+      audio(); halt(); running = true;
+      t0 = last = performance.now();
+      nextFw = t0 + 1200; nextBolt = t0 + 3800;
+      showBanner();
+      strike();
+      setTimeout(() => running && strike(), 600);
+      setTimeout(() => {
+        if(!running) return;
+        strike(W*.5);
+        for(let i=0;i<5;i++) setTimeout(() => running && launch(W*(.15+i*.175)), i*130);
+      }, 1300);
+      raf = requestAnimationFrame(loop);
+    },
+    /* gọi khi bật/tắt nút "Pháo hoa & sét" */
+    sync(){
+      if(document.body.classList.contains("no-fx")) halt();
+      else if(active && !running){
+        running = true; t0 = last = performance.now() - (CONFIG.SHOW_SECONDS+1)*1000;
+        nextFw = nextBolt = last + 1500; raf = requestAnimationFrame(loop);
+      }
+    }
+  };
+})();
+
+/* bật/tắt nền & nơ & hiệu ứng (nhớ lựa chọn nếu trình duyệt cho phép) */
+function setupToggle(btn, cls, cb){
   const key = "mvcount_"+cls;
   let on = true;
   try{ on = localStorage.getItem(key) !== "off"; }catch(e){}
-  const apply = () => { document.body.classList.toggle(cls, !on); btn.setAttribute("aria-pressed", on); };
+  const apply = () => { document.body.classList.toggle(cls, !on); btn.setAttribute("aria-pressed", on); if(cb) cb(); };
   apply();
   btn.onclick = () => { on = !on; apply(); try{ localStorage.setItem(key, on?"on":"off"); }catch(e){} };
 }
 setupToggle($("tBg"), "no-bg");
 setupToggle($("tBows"), "no-bows");
+setupToggle($("tFx"), "no-fx", () => Celebrate.sync());
+
+/* nút xem thử + ?demo trên URL (không đổi số view thật) */
+$("demo").onclick = () => {
+  if(document.body.classList.contains("no-fx")){ $("tFx").click(); }
+  Celebrate.start();
+};
+if(/[?&]demo\b/.test(location.search)) setTimeout(() => Celebrate.start(), 600);
 
 /* lấy dữ liệu */
 async function fetchStats(){
@@ -171,7 +395,7 @@ async function fetchStats(){
 }
 
 /* hiển thị */
-let shown = null, last = null, raf;
+let shown = null, last = null, raf, celebrated = false;
 function countTo(target){
   cancelAnimationFrame(raf);
   const from = shown === null ? target : shown, t0 = performance.now(), dur = 1200;
@@ -203,6 +427,11 @@ async function refresh(){
     last = s.views;
     $("updated").textContent = "Cập nhật lúc "+new Date().toLocaleTimeString("vi-VN");
     $("err").textContent = "";
+    /* đạt mốc -> pháo hoa + sét (1 lần mỗi lần mở trang) */
+    if(s.views >= CONFIG.GOAL){
+      document.body.classList.add("goal");
+      if(!celebrated){ celebrated = true; Celebrate.start(); }
+    }
   }catch(e){
     $("err").textContent = "Không lấy được số view: "+e.message;
   }
